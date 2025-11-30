@@ -10,9 +10,8 @@ export default function AiPose() {
   const [selectedPose, setSelectedPose] = useState<PoseType | null>(null);
   const [extraPrompt, setExtraPrompt] = useState('');
   
-  // Seed State Logic
-  const [seed, setSeed] = useState<number | null>(null);
-  const [seedWasReset, setSeedWasReset] = useState<boolean>(false);
+  // Seed State Logic (Input String)
+  const [seedInput, setSeedInput] = useState<string>('');
 
   const [isGenerating, setIsGenerating] = useState(false);
   const [result, setResult] = useState<GeneratedImage | null>(null);
@@ -32,9 +31,9 @@ export default function AiPose() {
     e.target.value = '';
   };
 
-  const handleResetSeed = () => {
-    setSeed(null);
-    setSeedWasReset(true);
+  const handleRandomizeSeed = () => {
+    const randomSeed = Math.floor(Math.random() * 99999);
+    setSeedInput(randomSeed.toString());
   };
 
   const handleGenerate = async () => {
@@ -57,20 +56,13 @@ export default function AiPose() {
         finalPrompt += `. ${extraPrompt.trim()}`;
       }
 
-      // Seed Logic Execution
+      // Seed Logic
       let seedToSend: number | undefined;
-
-      if (seedWasReset) {
-        seedToSend = undefined;
-        // Keep UI seed empty/null
-      } else if (seed !== null) {
-        seedToSend = seed;
-      } else {
-        // First run (seed is null) AND reset not pressed
-        seedToSend = Math.floor(Math.random() * 2147483647);
-        setSeed(seedToSend);
+      if (seedInput.trim() !== '') {
+        seedToSend = parseInt(seedInput);
       }
 
+      // Prepare parts (KEEP inlineData wrapper)
       const imagePart = await fileToGenerativePart(file.file);
 
       const b64 = await generateImage({
@@ -92,6 +84,9 @@ export default function AiPose() {
       setIsGenerating(false);
     }
   };
+
+  // Helper for filename
+  const getRandomId = () => Math.floor(Math.random() * 90000) + 10000;
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
@@ -132,7 +127,7 @@ export default function AiPose() {
                  <button
                    key={pose}
                    onClick={() => setSelectedPose(pose)}
-                   className={`py-4 rounded-2xl font-bold text-lg tracking-wide transition-all ${
+                   className={`py-3 rounded-2xl font-bold text-sm md:text-base tracking-wide transition-all ${
                      selectedPose === pose 
                      ? 'bg-pink-500 text-white shadow-[0_0_15px_rgba(236,72,153,0.4)] scale-105'
                      : 'bg-[#2B0F3A] border border-[#4a2c5e] text-gray-400 hover:border-pink-500 hover:text-pink-500'
@@ -151,14 +146,35 @@ export default function AiPose() {
               value={extraPrompt}
               onChange={(e) => setExtraPrompt(e.target.value)}
               placeholder="Optional: Add extra details (e.g. 'wearing a hat')"
-              className="w-full bg-[#2B0F3A] border border-[#4a2c5e] rounded-xl p-3 focus:border-pink-500 outline-none"
+              className="w-full bg-[#2B0F3A] border border-[#4a2c5e] rounded-xl p-3 focus:border-pink-500 outline-none text-white"
             />
             
-            <div className="flex justify-between items-center">
-               <span className="text-xs font-bold text-gray-400 uppercase">Seed: {seed ?? 'Random'}</span>
-               <button onClick={handleResetSeed} className="text-xs text-pink-400 flex items-center gap-1 hover:text-pink-300">
-                 <RefreshCcw size={12} /> Reset Seed
-               </button>
+            {/* Seed - Input + Rotate */}
+            <div className="space-y-2 pt-2 border-t border-[#4a2c5e]">
+              <div className="flex justify-between items-end">
+                 <label className="text-xs text-gray-400 uppercase font-bold">Seed</label>
+                 {seedInput && (
+                   <button onClick={() => setSeedInput('')} className="text-[10px] text-red-400 hover:text-red-300">
+                     RESET
+                   </button>
+                 )}
+              </div>
+              <div className="flex gap-2">
+                <input 
+                  type="number" 
+                  value={seedInput}
+                  onChange={(e) => setSeedInput(e.target.value)}
+                  placeholder="Random"
+                  className="flex-1 bg-[#2B0F3A] border border-[#4a2c5e] rounded-xl px-4 py-3 text-sm focus:border-pink-500 outline-none text-white placeholder-gray-600"
+                />
+                <button 
+                  onClick={handleRandomizeSeed}
+                  className="px-4 bg-[#4a2c5e] rounded-xl text-pink-400 hover:bg-[#5d3a75] hover:text-white transition-colors flex items-center justify-center"
+                  title="Randomize Seed"
+                >
+                  <RefreshCcw size={20} />
+                </button>
+              </div>
             </div>
             
             <Button 
@@ -194,7 +210,7 @@ export default function AiPose() {
                  <div className="group relative w-full h-full">
                     <img src={result.url} alt="Result" className="w-full h-full object-contain" />
                     <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-4 backdrop-blur-md">
-                       <a href={result.url} download={`mmk-pose-${Date.now()}.png`} className="bg-pink-500 text-white px-6 py-3 rounded-full font-bold flex items-center gap-2 hover:scale-105 transition-transform">
+                       <a href={result.url} download={`MMK.Ai-${getRandomId()}.png`} className="bg-pink-500 text-white px-6 py-3 rounded-full font-bold flex items-center gap-2 hover:scale-105 transition-transform">
                           <Download size={20} /> Download
                        </a>
                        <button onClick={() => setResult(null)} className="bg-white/10 text-white px-6 py-3 rounded-full font-bold flex items-center gap-2 hover:bg-white/20 transition-colors">

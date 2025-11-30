@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { Upload, X, FileText, Trash2, Download, Wand2 } from 'lucide-react';
+import { Upload, X, FileText, Trash2, Download, Wand2, RefreshCcw } from 'lucide-react';
 import { Button, Card, Spinner, Toast } from '../components/UI';
 import { FileData, AspectRatio, GeneratedImage } from '../types';
 import { fileToGenerativePart, generateImage, getStoredApiKey } from '../services/geminiService';
@@ -9,9 +9,8 @@ export default function ImageEditor() {
   const [prompt, setPrompt] = useState('');
   const [aspectRatio, setAspectRatio] = useState<AspectRatio>(AspectRatio.AUTO);
   
-  // Seed State Logic
-  const [seed, setSeed] = useState<number | null>(null);
-  const [seedWasReset, setSeedWasReset] = useState<boolean>(false);
+  // Seed State Logic (Input String)
+  const [seedInput, setSeedInput] = useState<string>('');
 
   const [isGenerating, setIsGenerating] = useState(false);
   const [results, setResults] = useState<GeneratedImage[]>([]);
@@ -22,7 +21,7 @@ export default function ImageEditor() {
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files) return;
-    const newFiles = Array.from(e.target.files as FileList); 
+    const newFiles = Array.from(e.target.files as FileList); // Cast to FileList
     
     // Validation
     const validFiles = newFiles.filter(f => ['image/jpeg', 'image/png', 'image/webp'].includes(f.type) && f.size <= 10 * 1024 * 1024);
@@ -59,20 +58,9 @@ export default function ImageEditor() {
     e.target.value = '';
   };
 
-  const handleResetSeed = () => {
-    setSeed(null);
-    setSeedWasReset(true);
-  };
-
-  const handleSeedChange = (val: string) => {
-    if (!val) {
-      setSeed(null);
-      // If user clears manually, treat it like a reset
-      setSeedWasReset(true); 
-    } else {
-      setSeed(parseInt(val));
-      setSeedWasReset(false); // User manually set a seed, strictly use it
-    }
+  const handleRandomizeSeed = () => {
+    const randomSeed = Math.floor(Math.random() * 99999);
+    setSeedInput(randomSeed.toString());
   };
 
   const handleGenerate = async () => {
@@ -89,24 +77,13 @@ export default function ImageEditor() {
     setResults([]); 
     
     try {
-      // Seed Logic Execution
+      // Seed Logic: If input empty -> undefined (Random). If set -> Number.
       let seedToSend: number | undefined;
-
-      if (seedWasReset) {
-        // If reset was pressed, we send NO seed (undefined) to let backend randomize.
-        seedToSend = undefined;
-        // We do NOT update the UI seed state here, keeping it "Random"
-      } else if (seed !== null) {
-        // If there is an existing seed (either manual or auto-generated previously), use it
-        seedToSend = seed;
-      } else {
-        // First run (seed is null) AND reset not pressed
-        // Generate a new seed, lock it, and use it
-        seedToSend = Math.floor(Math.random() * 2147483647);
-        setSeed(seedToSend);
+      if (seedInput.trim() !== '') {
+        seedToSend = parseInt(seedInput);
       }
 
-      // Prepare parts
+      // Prepare parts (KEEP inlineData wrapper)
       const partsPromises = files.map(f => fileToGenerativePart(f.file));
       const imageParts = await Promise.all(partsPromises);
 
@@ -114,7 +91,7 @@ export default function ImageEditor() {
         prompt: prompt,
         imageParts: imageParts, 
         aspectRatio,
-        seed: seedToSend // If undefined, API handles randomness
+        seed: seedToSend
       });
 
       setResults([{
@@ -130,6 +107,9 @@ export default function ImageEditor() {
       setIsGenerating(false);
     }
   };
+
+  // Helper for filename
+  const getRandomId = () => Math.floor(Math.random() * 90000) + 10000;
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
@@ -187,18 +167,18 @@ export default function ImageEditor() {
           <Card className="p-6 space-y-4">
             <h2 className="text-xl font-bold">Settings</h2>
             
-            {/* Aspect Ratio */}
+            {/* Aspect Ratio - Single Row Grid */}
             <div className="space-y-2">
               <label className="text-xs text-gray-400 uppercase font-bold">Aspect Ratio</label>
-              <div className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-6 gap-2">
                 {Object.values(AspectRatio).map((ratio) => (
                   <button
                     key={ratio}
                     onClick={() => setAspectRatio(ratio)}
-                    className={`px-3 py-1 rounded-lg text-sm border ${
+                    className={`h-10 rounded-lg text-xs md:text-sm font-medium border flex items-center justify-center transition-all ${
                       aspectRatio === ratio 
-                      ? 'bg-[#00F0FF]/20 border-[#00F0FF] text-[#00F0FF]' 
-                      : 'border-[#4a2c5e] text-gray-400 hover:border-gray-400'
+                      ? 'bg-[#00F0FF] border-[#00F0FF] text-[#2B0F3A] shadow-[0_0_10px_rgba(0,240,255,0.3)]' 
+                      : 'bg-[#2B0F3A] border-[#4a2c5e] text-gray-400 hover:border-gray-400 hover:text-white'
                     }`}
                   >
                     {ratio === 'auto' ? 'Auto' : ratio}
@@ -207,22 +187,30 @@ export default function ImageEditor() {
               </div>
             </div>
 
-            {/* Seed */}
+            {/* Seed - Input + Rotate */}
             <div className="space-y-2">
-              <label className="text-xs text-gray-400 uppercase font-bold">Seed</label>
+              <div className="flex justify-between items-end">
+                 <label className="text-xs text-gray-400 uppercase font-bold">Seed</label>
+                 {seedInput && (
+                   <button onClick={() => setSeedInput('')} className="text-[10px] text-red-400 hover:text-red-300">
+                     RESET
+                   </button>
+                 )}
+              </div>
               <div className="flex gap-2">
                 <input 
                   type="number" 
-                  value={seed ?? ''}
-                  onChange={(e) => handleSeedChange(e.target.value)}
+                  value={seedInput}
+                  onChange={(e) => setSeedInput(e.target.value)}
                   placeholder="Random"
-                  className="flex-1 bg-[#2B0F3A] border border-[#4a2c5e] rounded-lg px-3 py-2 text-sm focus:border-[#00F0FF] outline-none"
+                  className="flex-1 bg-[#2B0F3A] border border-[#4a2c5e] rounded-xl px-4 py-3 text-sm focus:border-[#00F0FF] outline-none text-white placeholder-gray-600"
                 />
                 <button 
-                  onClick={handleResetSeed}
-                  className="px-3 py-2 bg-[#4a2c5e] rounded-lg text-sm hover:bg-[#5d3a75] text-white"
+                  onClick={handleRandomizeSeed}
+                  className="px-4 bg-[#4a2c5e] rounded-xl text-[#00F0FF] hover:bg-[#5d3a75] hover:text-white transition-colors flex items-center justify-center"
+                  title="Randomize Seed"
                 >
-                  Reset Seed
+                  <RefreshCcw size={20} />
                 </button>
               </div>
             </div>
@@ -274,7 +262,7 @@ export default function ImageEditor() {
                     <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-4 backdrop-blur-sm">
                        <a 
                          href={results[0].url} 
-                         download={`mmk-ai-gen-${Date.now()}.png`}
+                         download={`MMK.Ai-${getRandomId()}.png`}
                          className="bg-[#00F0FF] text-[#2B0F3A] px-4 py-2 rounded-full font-bold flex items-center gap-2 hover:scale-105 transition-transform"
                        >
                          <Download size={18}/> Download

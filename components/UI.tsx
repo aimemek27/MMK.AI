@@ -34,8 +34,8 @@ export const Button = ({
   );
 };
 
-export const Card = ({ children, className = '', ...props }: any) => (
-  <div className={`bg-[#1e0b29] rounded-[16px] shadow-lg border border-[#4a2c5e]/50 overflow-hidden ${className}`} {...props}>
+export const Card = ({ children, className = '', id, ...props }: any) => (
+  <div id={id} className={`bg-[#1e0b29] rounded-[16px] shadow-lg border border-[#4a2c5e]/50 overflow-hidden ${className}`} {...props}>
     {children}
   </div>
 );

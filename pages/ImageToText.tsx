@@ -4,7 +4,7 @@ import { Button, Card, Spinner, Toast } from '../components/UI';
 import { FileData, GeneratedText } from '../types';
 import { generateTextDescription, getStoredApiKey } from '../services/geminiService';
 import { DEFAULT_VISION_INSTRUCTION } from '../constants';
-import JSZip from 'jszip'; // Assumption: environment allows importing this or user has it
+import JSZip from 'jszip'; 
 
 export default function ImageToText() {
   const [files, setFiles] = useState<FileData[]>([]);
@@ -19,7 +19,7 @@ export default function ImageToText() {
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files) return;
-    const newFiles = Array.from(e.target.files) as File[];
+    const newFiles = Array.from(e.target.files) as File[]; // Cast to File[]
     
     if (files.length + newFiles.length > 6) {
       setToast({ msg: "Max 6 images allowed.", type: 'error' });
@@ -41,6 +41,11 @@ export default function ImageToText() {
     setFiles(files.filter(f => f.id !== id));
   };
 
+  const handleClearAll = () => {
+    setFiles([]);
+    setResults([]);
+  };
+
   const handleGenerate = async () => {
     if (!getStoredApiKey()) {
       setToast({ msg: "Please set your API Key first.", type: 'error' });
@@ -49,16 +54,8 @@ export default function ImageToText() {
     if (files.length === 0) return;
 
     setIsProcessing(true);
-    // Note: Do NOT clear old results? Spec says "append each result".
-    // "Clear History small button removes all".
-    // But "Iterate images... produce N independent prompts".
-    // I will append new results to the UI list.
-
+    
     try {
-      // Parallel execution is faster, but sequential ensures order if needed.
-      // Spec says: "Iterate images in order... send N independent calls and append each result to the UI as it resolves"
-      // This implies we should start them and push results as they come in.
-      
       const promises = files.map(async (fileData, index) => {
          try {
            const text = await generateTextDescription(fileData.file, instruction);
@@ -84,19 +81,24 @@ export default function ImageToText() {
     }
   };
 
+  // Helper for filename
+  const getRandomId = () => Math.floor(Math.random() * 90000) + 10000;
+
   const handleDownloadAll = async () => {
     if (results.length === 0) return;
     const zip = new JSZip();
+    const randomId = getRandomId();
+    
     results.forEach((res, idx) => {
-      // Ensure unique filenames
-      zip.file(`output_${idx + 1}.txt`, res.content);
+      // Filename convention: image{n}-{random}.txt
+      zip.file(`image${idx + 1}-${randomId}.txt`, res.content);
     });
     
     const blob = await zip.generateAsync({ type: "blob" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `mmk-ai-text-results-${Date.now()}.zip`;
+    a.download = `PROMPT-${randomId}.zip`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -109,7 +111,7 @@ export default function ImageToText() {
       <Card className="p-6">
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-xl font-bold flex items-center gap-2"><Upload size={20} className="text-[#FFD84D]"/> Upload Images (Max 6)</h2>
-          <button onClick={() => setFiles([])} className="text-xs text-red-400 hover:text-red-300 flex items-center gap-1">
+          <button onClick={handleClearAll} className="text-xs text-red-400 hover:text-red-300 flex items-center gap-1">
              <Eraser size={12}/> Clear All
           </button>
         </div>
@@ -176,7 +178,7 @@ export default function ImageToText() {
         onClick={handleGenerate}
         disabled={isProcessing || files.length === 0}
         variant="primary"
-        style={{ backgroundColor: '#FFD84D', color: '#2B0F3A' }} // Custom override for yellow
+        style={{ backgroundColor: '#FFD84D', color: '#2B0F3A' }} 
       >
           {isProcessing ? <div className="flex items-center gap-2"><Spinner /> Processing {results.length}/{files.length}...</div> : "GENERATE TEXT"}
       </Button>

@@ -1,20 +1,19 @@
+
 import React, { useState, useEffect } from 'react';
 import { HashRouter as Router, Routes, Route, Link, useLocation } from 'react-router-dom';
-import { Key, Menu, X } from 'lucide-react';
+import { Key, Menu, X, Mail, MessageCircle, Send } from 'lucide-react';
 import ImageEditor from './pages/ImageEditor';
 import ImageToText from './pages/ImageToText';
 import AiPose from './pages/AiPose';
+import { PrivacyPolicy, Terms, Disclaimer, CookiePolicy } from './pages/Legal';
 import { ApiKeyModal } from './components/UI';
 import { getStoredApiKey } from './services/geminiService';
 
-// Logo Component
+// Logo Component - Text & Emoji Version
 const Logo = () => (
-  <div className="flex items-center gap-2 font-black text-2xl tracking-tighter">
-    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-       <path d="M18.75 3C18.75 3 13.5 15.75 6.75 19.5C6.75 19.5 3.75 20.25 2.25 18.75" stroke="#FFD84D" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-       <path d="M17.25 3C17.25 3 10.5 12.75 4.5 15" stroke="#FFD84D" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-    </svg>
-    <span className="text-white">MMK<span className="text-[#FFD84D]">.AI</span></span>
+  <div className="flex items-center select-none">
+    <span className="text-[32px] mr-1.5 leading-none">🍌</span>
+    <span className="text-white font-bold text-2xl mmk-header-text tracking-wide">MMK.Ai</span>
   </div>
 );
 
@@ -36,6 +35,71 @@ const NavLink = ({ to, children }: { to: string, children?: React.ReactNode }) =
   );
 };
 
+const Footer = () => (
+  <footer className="bg-[#2B0F3A] border-t border-[#4a2c5e] mt-20 pt-12 pb-8">
+    <div className="max-w-7xl mx-auto px-6">
+      <div className="grid grid-cols-1 md:grid-cols-5 gap-8 mb-12">
+        
+        {/* Col 1: Branding */}
+        <div className="flex flex-col gap-4">
+          <Logo />
+          <p className="text-[#EDEDED] text-sm leading-relaxed">
+            AI Tools for Editing, Prompting & Pose Generation.
+          </p>
+        </div>
+
+        {/* Col 2: Menu */}
+        <div className="flex flex-col gap-3">
+          <h4 className="font-bold text-white mb-1">Menu</h4>
+          <Link to="/" className="text-[#EDEDED] hover:text-[#00F0FF] hover:underline text-sm transition-colors">IMG Editor</Link>
+          <Link to="/b-img-to-text" className="text-[#EDEDED] hover:text-[#00F0FF] hover:underline text-sm transition-colors">IMG to TXT</Link>
+          <Link to="/c-ai-pose" className="text-[#EDEDED] hover:text-[#00F0FF] hover:underline text-sm transition-colors">AI Pose</Link>
+        </div>
+
+        {/* Col 3: Legal */}
+        <div className="flex flex-col gap-3">
+          <h4 className="font-bold text-white mb-1">Legal</h4>
+          <Link to="/privacy" className="text-[#EDEDED] hover:text-[#00F0FF] hover:underline text-sm transition-colors">Privacy Policy</Link>
+          <Link to="/terms" className="text-[#EDEDED] hover:text-[#00F0FF] hover:underline text-sm transition-colors">Terms & Conditions</Link>
+          <Link to="/disclaimer" className="text-[#EDEDED] hover:text-[#00F0FF] hover:underline text-sm transition-colors">Disclaimer</Link>
+          <Link to="/cookies" className="text-[#EDEDED] hover:text-[#00F0FF] hover:underline text-sm transition-colors">Cookie Policy</Link>
+        </div>
+
+        {/* Col 4: Contacts */}
+        <div className="flex flex-col gap-3">
+          <h4 className="font-bold text-white mb-1">Contacts</h4>
+          <a href="mailto:aimemek27@gmail.com" className="flex items-center gap-2 text-[#EDEDED] hover:text-[#00F0FF] hover:underline text-sm transition-colors">
+            <Mail size={16} /> aimemek27@gmail.com
+          </a>
+        </div>
+
+        {/* Col 5: Social Media */}
+        <div className="flex flex-col gap-3">
+          <h4 className="font-bold text-white mb-1">Social Media</h4>
+          <a href="https://whatsapp.com/channel/0029VbBWdG3EFeXoCJJozq2M" target="_blank" rel="noreferrer" className="flex items-start gap-2 text-[#EDEDED] hover:text-[#00F0FF] group text-sm transition-colors">
+            <MessageCircle size={18} className="mt-0.5 shrink-0" />
+            <div className="flex flex-col">
+              <span className="font-semibold group-hover:underline">Gemini Prompt Gratis</span>
+            </div>
+          </a>
+          <a href="https://t.me/promptaiid" target="_blank" rel="noreferrer" className="flex items-start gap-2 text-[#EDEDED] hover:text-[#00F0FF] group text-sm transition-colors">
+            <Send size={18} className="mt-0.5 shrink-0" />
+             <div className="flex flex-col">
+              <span className="font-semibold group-hover:underline">Gemini Prompt AI</span>
+            </div>
+          </a>
+        </div>
+      </div>
+
+      <div className="border-t border-[#4a2c5e] pt-8 text-center">
+        <p className="text-[#BFBFBF] text-xs">
+          © 2025 MMK.AI. All rights reserved.
+        </p>
+      </div>
+    </div>
+  </footer>
+);
+
 const Layout = ({ children }: { children?: React.ReactNode }) => {
   const [isKeyModalOpen, setKeyModalOpen] = useState(false);
   const [hasKey, setHasKey] = useState(false);
@@ -46,7 +110,7 @@ const Layout = ({ children }: { children?: React.ReactNode }) => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#2B0F3A] flex flex-col">
+    <div className="min-h-screen bg-[#2B0F3A] flex flex-col font-sans">
       <ApiKeyModal 
         isOpen={isKeyModalOpen} 
         onClose={() => setKeyModalOpen(false)} 
@@ -56,7 +120,9 @@ const Layout = ({ children }: { children?: React.ReactNode }) => {
       <nav className="sticky top-0 z-40 bg-[#2B0F3A]/90 backdrop-blur-md border-b border-[#4a2c5e]">
         <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-8">
-            <Link to="/"><Logo /></Link>
+            <Link to="/" className="flex items-center hover:opacity-90 transition-opacity">
+              <Logo />
+            </Link>
             <div className="hidden md:flex gap-2">
               <NavLink to="/">IMG EDITOR</NavLink>
               <NavLink to="/b-img-to-text">IMG TO TXT</NavLink>
@@ -96,6 +162,8 @@ const Layout = ({ children }: { children?: React.ReactNode }) => {
       <main className="flex-1 w-full max-w-[1200px] mx-auto p-4 md:p-8">
         {children}
       </main>
+
+      <Footer />
     </div>
   );
 };
@@ -108,7 +176,14 @@ export default function App() {
           <Route path="/" element={<ImageEditor />} />
           <Route path="/b-img-to-text" element={<ImageToText />} />
           <Route path="/c-ai-pose" element={<AiPose />} />
-          {/* Legacy route redirects if needed, but for now simple mapping */}
+          
+          {/* Legal Pages */}
+          <Route path="/privacy" element={<PrivacyPolicy />} />
+          <Route path="/terms" element={<Terms />} />
+          <Route path="/disclaimer" element={<Disclaimer />} />
+          <Route path="/cookies" element={<CookiePolicy />} />
+
+          {/* Legacy route redirects if needed */}
           <Route path="/a-img-editor" element={<ImageEditor />} />
         </Routes>
       </Layout>
